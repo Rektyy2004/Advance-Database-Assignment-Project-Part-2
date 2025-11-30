@@ -1,0 +1,11 @@
+Question6 – Create the ACTED_IN relationships (2 marks)
+
+Figure 10: Count of ACTED_IN relationships in Neo4j
+MATCH (:Actor)-[r:ACTED_IN]->(:Movie)
+RETURN count(r) AS acted_in_edges;
+
+Figure 11: Sample of actors and the movies they acted in
+MATCH (a:Actor)-[:ACTED_IN]->(m:Movie)
+RETURN a.name AS actor,
+       m.title AS movie
+LIMIT 10;

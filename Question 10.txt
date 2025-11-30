@@ -1,0 +1,128 @@
+Question 10 Explore if GraphQL can be used to fulfil the queries (a to e) above and describe how the queries work. You will need to use the GraphQL toolkit in Neo4j for this. (Hint: You will need to edit the GraphQL schema and/or create queries in the schema to do part d and e. (6 marks).
+
+
+Figure 36: Movies acted in by “50 Cent” (GraphQL)
+query {
+  actors(where: { name: { eq: "50 Cent" } }) {
+    name
+    actedInMovies {
+      title
+    }
+  }
+}
+
+
+Figure 37: Genres of “50 Cent” movies (GraphQL)
+query {
+  actors(where: { name: { eq: "50 Cent" } }) {
+    name
+    actedInMovies {
+      title
+      inGenreGenres {
+        name
+        position
+      }
+    }
+  }
+}
+
+
+Figure 38: Movies liked by Joe’s friends (GraphQL)
+query {
+  people(where: { name: { eq: "Joe" } }) {
+    name
+    friendsWithPeople {
+      name
+      likesMoviesConnection {
+        edges {
+          node {
+            title
+          }
+          properties {
+            rating
+          }
+        }
+      }
+    }
+  }
+}
+
+
+Figure 39: Social graph projection (GDS)
+CALL gds.graph.project(
+  'socialGraph',
+  'Person',
+  {
+    FRIENDS_WITH: {
+      type: 'FRIENDS_WITH',
+      orientation: 'UNDIRECTED'
+    }
+  }
+);
+
+
+Figure 40: Degree centrality results (GDS)
+CALL gds.degree.stream('socialGraph')
+YIELD nodeId, score
+RETURN gds.util.asNode(nodeId).name AS name,
+       score AS friendsCount
+ORDER BY friendsCount DESC, name;
+
+
+Figure 41: Friend counts via GraphQL connection
+query {
+  people {
+    name
+    friendsWithPeopleConnection {
+      totalCount
+    }
+  }
+}
+
+
+Figure 42: Actor existence check (Cypher).MATCH (a:Actor)
+WHERE a.name IN ["Tom Hanks", "Leonardo DiCaprio"]
+RETURN a.name;
+
+Figure 43: Shortest path between DiCaprio and Hanks (Cypher)
+MATCH (a1:Actor {name: "Tom Hanks"}),
+      (a2:Actor {name: "Leonardo DiCaprio"})
+MATCH p = shortestPath( (a1)-[:ACTED_IN*1..6]-(a2) )
+RETURN p;
+
+
+Figure 44: Degree-of-separation path details (Cypher)
+MATCH (a1:Actor {name: "Tom Hanks"}),
+      (a2:Actor {name: "Leonardo DiCaprio"})
+MATCH p = shortestPath( (a1)-[:ACTED_IN*1..6]-(a2) )
+WITH nodes(p) AS ns
+UNWIND ns AS n
+RETURN
+  CASE
+    WHEN n:Actor THEN 'Actor'
+    WHEN n:Movie THEN 'Movie'
+    ELSE 'Other'
+  END AS type,
+  n.name  AS actorName,
+  n.title AS movieTitle
+ORDER BY type DESC;
+
+
+Figure 45: GraphQL query attempt for actor connection path
+query {
+  actors(where: { name: { eq: "Tom Hanks" } }) {
+    name
+    actedInMovies {
+      title
+      actorsConnection(
+        where: { node: { name: { eq: "Leonardo DiCaprio" } } }
+      ) {
+        edges {
+          node {
+            name
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,37 @@
+Question 5 – Import actors.csv, movies.csv, genres.csv into Neo4j (2 marks)
+
+Figure 8: Cypher commands executed in Neo4j
+// Import ACTOR nodes
+LOAD CSV WITH HEADERS
+FROM 'file:///actors.csv' AS row
+MERGE (a:Actor {actor_id: toInteger(row.actor_id)})
+SET   a.name = row.name;
+
+// Import MOVIE nodes
+LOAD CSV WITH HEADERS
+FROM 'file:///movies.csv' AS row
+MERGE (m:Movie {movie_id: toInteger(row.movie_id)})
+SET   m.title = row.title,
+      m.genre = row.genre;
+
+// Import GENRE nodes
+LOAD CSV WITH HEADERS
+FROM 'file:///genres.csv' AS row
+MERGE (g:Genre {position: toInteger(row.position)})
+SET   g.name = row.name;
+
+// Indexes (to speed up matching)
+CREATE INDEX movie_id IF NOT EXISTS FOR (m:Movie) ON (m.movie_id);
+CREATE INDEX actor_id IF NOT EXISTS FOR (a:Actor) ON (a.actor_id);
+CREATE INDEX genre_pos IF NOT EXISTS FOR (g:Genre) ON (g.position);
+
+
+Figure 9: Verification queries with expected results
+MATCH (g:Genre)
+RETURN count(g) AS genres;
+
+MATCH (a:Actor)
+RETURN count(a) AS actors;
+
+MATCH (m:Movie)
+RETURN count(m) AS movies;

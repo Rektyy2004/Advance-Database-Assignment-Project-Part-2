@@ -1,0 +1,18 @@
+Question 1 – Create the database in PostgreSQL (2 marks)
+
+Figure 1: PostgreSQL terminal creating and connecting to the moviesdb database
+-- List existing databases (optional)
+\l
+
+-- Create the movies database
+CREATE DATABASE moviesdb;
+
+-- Connect to the new database
+\c moviesdb
+
+
+Figure 2: PostgreSQL terminal showing the SELECT COUNT(*) results
+SELECT COUNT(*) FROM genres;
+SELECT COUNT(*) FROM movies;
+SELECT COUNT(*) FROM actors;
+SELECT COUNT(*) FROM movies_actors;

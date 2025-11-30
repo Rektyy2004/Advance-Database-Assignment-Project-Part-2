@@ -1,0 +1,11 @@
+Question 4 – Export CSVs from PostgreSQL (2 marks)
+
+Figure 5: The PostgreSQL terminal showing the COPY command output for each table
+\COPY genres       TO 'C:/Users/YourName/Desktop/genres.csv'       CSV HEADER;
+\COPY movies (movie_id, title, genre)
+      TO 'C:/Users/YourName/Desktop/movies.csv'                    CSV HEADER;
+\COPY actors       TO 'C:/Users/YourName/Desktop/actors.csv'       CSV HEADER;
+\COPY movies_actors
+      TO 'C:/Users/YourName/Desktop/movies_actors.csv'             CSV HEADER;
+
+

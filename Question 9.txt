@@ -1,0 +1,100 @@
+Question 9 Build the following queries in Neo4J. For each query show the query and a screen capture of the result.
+
+Figure 26: Query showing the movie that my chosen favourite actor (“50 Cent”)
+MATCH (a:Actor {name: '50 Cent'})-[:ACTED_IN]->(m:Movie)
+RETURN a.name AS actor,
+       m.title AS movie
+ORDER BY m.title;
+
+
+Figure 27: Query listing the genres of the movies acted in by my favourite actor
+MATCH (a:Actor {name: '50 Cent'})
+      -[:ACTED_IN]->(m:Movie)
+      -[r:IN_GENRE]->(g:Genre)
+RETURN DISTINCT
+       a.name   AS actor,
+       m.title  AS movie,
+       g.name   AS genre,
+       r.score  AS genreScore
+ORDER BY movie, genre;
+
+
+Figure 28: Query showing all the movies that Joe’s friends like, with ratings
+MATCH (joe:Person {name: 'Joe'})-[:FRIENDS_WITH]->(f:Person)
+      -[r:LIKES]->(m:Movie)
+RETURN joe.name AS joe,
+       f.name   AS friend,
+       m.title  AS movie,
+       r.rating AS rating
+ORDER BY friend, rating DESC, movie;
+
+Figure 29: SQL query retrieving movies liked by Joe’s friends
+SELECT p_friend.name AS friend,
+       m.title       AS movie,
+       l.rating
+FROM   people p_joe
+JOIN   friendships f
+       ON (p_joe.person_id = f.person_id1
+        OR p_joe.person_id = f.person_id2)
+JOIN   people p_friend
+       ON p_friend.person_id = CASE
+                                   WHEN p_joe.person_id = f.person_id1
+                                   THEN f.person_id2
+                                   ELSE f.person_id1
+                               END
+JOIN   likes l
+       ON l.person_id = p_friend.person_id
+JOIN   movies m
+       ON m.movie_id = l.movie_id
+WHERE  p_joe.name = 'Joe'
+ORDER BY friend, rating DESC, movie;
+
+
+Figure 30: Degree centrality results (GDS)
+CALL gds.degree.stream('socialGraph')
+YIELD nodeId, score
+RETURN gds.util.asNode(nodeId).name AS person,
+       score AS friendsCount
+ORDER BY friendsCount DESC, person;
+
+
+Figure 31: SQL query for friend counts
+SELECT p.name,
+       COUNT(*) AS friendsCount
+FROM   people p
+JOIN   friendships f
+       ON p.person_id IN (f.person_id1, f.person_id2)
+GROUP  BY p.name
+ORDER  BY friendsCount DESC, p.name;
+
+Figure 32: Shortest path between two actors
+MATCH (a1:Actor {name: 'Tom Hanks'}),
+      (a2:Actor {name: 'Leonardo DiCaprio'})
+MATCH p = shortestPath( (a1)-[:ACTED_IN*1..6]-(a2) )
+RETURN p;
+
+
+Figure 34: GDS graph projection for movies and genres
+CALL gds.graph.project(
+  'movieGenreGraph',
+  ['Movie', 'Genre'],
+  {
+    IN_GENRE: {
+      type: 'IN_GENRE',
+      orientation: 'UNDIRECTED'
+    }
+  }
+);
+
+Figure 35: Movie similarity results for “Alien”
+CALL gds.nodeSimilarity.stream('movieGenreGraph')
+YIELD node1, node2, similarity
+WITH gds.util.asNode(node1) AS m1,
+     gds.util.asNode(node2) AS m2,
+     similarity
+WHERE m1:Movie AND m2:Movie
+  AND m1.title = 'Alien'
+RETURN m2.title   AS similarMovie,
+       similarity
+ORDER BY similarity DESC
+LIMIT 10;

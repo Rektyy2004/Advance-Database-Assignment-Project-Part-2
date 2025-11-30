@@ -1,0 +1,58 @@
+Question 2 – “Most similar to Alien” with cube + bounded box radius 2 (2 marks)
+
+Figure 3: The bounded box query in SQL Shell (psql) before adapting it to k-NN
+WITH alien AS (
+  SELECT genre AS g
+  FROM   movies
+  WHERE  title = 'Alien'
+),
+box AS (
+  SELECT cube(
+           ARRAY[
+             cube_ll_coord(a.g,1)-2, cube_ll_coord(a.g,2)-2,
+             cube_ll_coord(a.g,3)-2, cube_ll_coord(a.g,4)-2,
+             cube_ll_coord(a.g,5)-2, cube_ll_coord(a.g,6)-2,
+             cube_ll_coord(a.g,7)-2, cube_ll_coord(a.g,8)-2,
+             cube_ll_coord(a.g,9)-2, cube_ll_coord(a.g,10)-2,
+             cube_ll_coord(a.g,11)-2, cube_ll_coord(a.g,12)-2,
+             cube_ll_coord(a.g,13)-2, cube_ll_coord(a.g,14)-2,
+             cube_ll_coord(a.g,15)-2, cube_ll_coord(a.g,16)-2,
+             cube_ll_coord(a.g,17)-2, cube_ll_coord(a.g,18)-2
+           ],
+           ARRAY[
+             cube_ur_coord(a.g,1)+2, cube_ur_coord(a.g,2)+2,
+             cube_ur_coord(a.g,3)+2, cube_ur_coord(a.g,4)+2,
+             cube_ur_coord(a.g,5)+2, cube_ur_coord(a.g,6)+2,
+             cube_ur_coord(a.g,7)+2, cube_ur_coord(a.g,8)+2,
+             cube_ur_coord(a.g,9)+2, cube_ur_coord(a.g,10)+2,
+             cube_ur_coord(a.g,11)+2, cube_ur_coord(a.g,12)+2,
+             cube_ur_coord(a.g,13)+2, cube_ur_coord(a.g,14)+2,
+             cube_ur_coord(a.g,15)+2, cube_ur_coord(a.g,16)+2,
+             cube_ur_coord(a.g,17)+2, cube_ur_coord(a.g,18)+2
+           ]
+        ) AS bbox
+  FROM alien a
+)
+SELECT m.title,
+       (m.genre <-> a.g) AS dist
+FROM   movies m
+CROSS  JOIN alien a
+CROSS  JOIN box
+WHERE  m.title <> 'Alien'
+  AND  box.bbox @> m.genre
+ORDER  BY dist ASC
+LIMIT 10;
+
+Figure 4: The k-NN search results
+WITH alien AS (
+  SELECT genre AS g
+  FROM   movies
+  WHERE  title = 'Alien'
+)
+SELECT m.title,
+       (m.genre <-> a.g) AS dist
+FROM   movies m
+CROSS  JOIN alien a
+WHERE  m.title <> 'Alien'
+ORDER  BY dist ASC
+LIMIT 10;

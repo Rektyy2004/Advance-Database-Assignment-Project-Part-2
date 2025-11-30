@@ -1,0 +1,176 @@
+Question 8 Add 6 people (Joe,Jack,John,Jill, Jane,Janice), Joe is friends with Jill, Jill is friends with Jane, Joe is friends with Jack, Jack is friends with Janice. Jack likes ‘’movie1” rating it 3, Jack likes ‘movie2’ rating it 5, Jack likes ‘’movie3” rating it 4, Jill likes ‘’movie4” rating it 4, Jill likes ‘movie5’ rating it 5, Jill likes ‘movie6’ rating it 5. (2 marks)
+
+Figure 15: The commands used to create these Person nodes
+CREATE (:Person {name: 'Joe'});
+CREATE (:Person {name: 'Jack'});
+CREATE (:Person {name: 'John'});
+CREATE (:Person {name: 'Jill'});
+CREATE (:Person {name: 'Jane'});
+CREATE (:Person {name: 'Janice'});
+
+
+Figure 16: The creation of these friendship relationships
+// Jack is friends with Janice
+MATCH (jack:Person {name: 'Jack'}), (janice:Person {name: 'Janice'})
+MERGE (jack)-[:FRIENDS_WITH]->(janice)
+MERGE (janice)-[:FRIENDS_WITH]->(jack);
+
+// Joe is friends with Jack
+MATCH (joe:Person {name: 'Joe'}), (jack:Person {name: 'Jack'})
+MERGE (joe)-[:FRIENDS_WITH]->(jack)
+MERGE (jack)-[:FRIENDS_WITH]->(joe);
+
+// Jill is friends with Jane
+MATCH (jill:Person {name: 'Jill'}), (jane:Person {name: 'Jane'})
+MERGE (jill)-[:FRIENDS_WITH]->(jane)
+MERGE (jane)-[:FRIENDS_WITH]->(jill);
+
+// Joe is friends with Jill
+MATCH (joe:Person {name: 'Joe'}), (jill:Person {name: 'Jill'})
+MERGE (joe)-[:FRIENDS_WITH]->(jill)
+MERGE (jill)-[:FRIENDS_WITH]->(joe);
+
+Figure 17: The selection of six favourite movies
+MATCH (m:Movie)
+WHERE m.title IN [
+  'Alien',
+  'Star Wars',
+  'American Beauty',
+  'Citizen Kane',
+  'The Godfather',
+  'Titanic'
+]
+RETURN m.title;
+
+Figure 18: Jack’s LIKES relationships
+// Jack likes Alien (rating 3)
+MATCH (jack:Person {name: 'Jack'}), (m1:Movie {title: 'Alien'})
+MERGE (jack)-[r1:LIKES]->(m1)
+SET r1.rating = 3;
+
+// Jack likes Star Wars (rating 5)
+MATCH (jack:Person {name: 'Jack'}), (m2:Movie {title: 'Star Wars'})
+MERGE (jack)-[r2:LIKES]->(m2)
+SET r2.rating = 5;
+
+// Jack likes American Beauty (rating 4)
+MATCH (jack:Person {name: 'Jack'}), (m3:Movie {title: 'American Beauty'})
+MERGE (jack)-[r3:LIKES]->(m3)
+SET r3.rating = 4;
+
+Figure 19: Jill’s LIKES relationships
+// Jill likes Citizen Kane (rating 4)
+MATCH (jill:Person {name: 'Jill'}), (m4:Movie {title: 'Citizen Kane'})
+MERGE (jill)-[r4:LIKES]->(m4)
+SET r4.rating = 4;
+
+// Jill likes The Godfather (rating 5)
+MATCH (jill:Person {name: 'Jill'}), (m5:Movie {title: 'The Godfather'})
+MERGE (jill)-[r5:LIKES]->(m5)
+SET r5.rating = 5;
+
+// Jill likes Titanic (rating 5)
+MATCH (jill:Person {name: 'Jill'}), (m6:Movie {title: 'Titanic'})
+MERGE (jill)-[r6:LIKES]->(m6)
+SET r6.rating = 5;
+
+
+Figure 20: List of People and Their Friends Using FRIENDS_WITH Relationships
+MATCH (p:Person)-[:FRIENDS_WITH]->(f:Person)
+RETURN p.name AS person,
+       collect(DISTINCT f.name) AS friends;
+
+
+Figure 21: List of Movies Liked by Users with Their Rating Values
+MATCH (p:Person)-[r:LIKES]->(m:Movie)
+RETURN p.name   AS person,
+       m.title  AS movie,
+       r.rating AS rating
+ORDER BY person, movie;
+
+
+Figure 22: Creating People Table and Inserting Six Users in PostgreSQL
+CREATE TABLE people (
+    person_id SERIAL PRIMARY KEY,
+    name      TEXT UNIQUE NOT NULL
+);
+
+CREATE TABLE friendships (
+    person_id1 INTEGER REFERENCES people(person_id),
+    person_id2 INTEGER REFERENCES people(person_id),
+    PRIMARY KEY (person_id1, person_id2)
+);
+
+CREATE TABLE likes (
+    person_id INTEGER REFERENCES people(person_id),
+    movie_id  INTEGER REFERENCES movies(movie_id),
+    rating    INTEGER CHECK (rating BETWEEN 1 AND 5),
+    PRIMARY KEY (person_id, movie_id)
+);
+
+INSERT INTO people (name)
+VALUES ('Joe'), ('Jack'), ('John'), ('Jill'), ('Jane'), ('Janice');
+
+SELECT * FROM people;
+
+
+Figure 23: Inserting Friendship Relationships into PostgreSQL
+-- Check people ids
+SELECT * FROM people ORDER BY person_id;
+
+-- Insert friendships (each pair stored once using LEAST/GREATEST)
+INSERT INTO friendships (person_id1, person_id2)
+SELECT LEAST(p1.person_id, p2.person_id),
+       GREATEST(p1.person_id, p2.person_id)
+FROM   people p1,
+       people p2
+WHERE  (p1.name, p2.name) IN (
+          ('Joe',  'Jill'),
+          ('Jill', 'Jane'),
+          ('Joe',  'Jack'),
+          ('Jack', 'Janice')
+       );
+
+-- Verify friendships with names
+SELECT f.*,
+       p1.name AS person1,
+       p2.name AS person2
+FROM   friendships f
+JOIN   people p1 ON f.person_id1 = p1.person_id
+JOIN   people p2 ON f.person_id2 = p2.person_id;
+
+Figure 24: Inserting Movie Likes for Jack and Jill
+-- Check movie IDs for the six chosen movies
+SELECT movie_id, title
+FROM   movies
+WHERE  title IN ('Alien', 'Star Wars', 'American Beauty',
+                 'Citizen Kane', 'The Godfather', 'Titanic');
+
+-- Likes for Jack
+INSERT INTO likes (person_id, movie_id, rating)
+VALUES
+  ((SELECT person_id FROM people WHERE name = 'Jack'),
+   (SELECT movie_id  FROM movies WHERE title = 'Alien'),          3),
+  ((SELECT person_id FROM people WHERE name = 'Jack'),
+   (SELECT movie_id  FROM movies WHERE title = 'Star Wars'),      5),
+  ((SELECT person_id FROM people WHERE name = 'Jack'),
+   (SELECT movie_id  FROM movies WHERE title = 'American Beauty'), 4);
+
+-- Likes for Jill
+INSERT INTO likes (person_id, movie_id, rating)
+VALUES
+  ((SELECT person_id FROM people WHERE name = 'Jill'),
+   (SELECT movie_id  FROM movies WHERE title = 'Citizen Kane'),   4),
+  ((SELECT person_id FROM people WHERE name = 'Jill'),
+   (SELECT movie_id  FROM movies WHERE title = 'The Godfather'),  5),
+  ((SELECT person_id FROM people WHERE name = 'Jill'),
+   (SELECT movie_id  FROM movies WHERE title = 'Titanic'),        5);
+
+Figure 25: Verifying Person–Movie Ratings in PostgreSQL
+SELECT pe.name,
+       m.title,
+       l.rating
+FROM   likes  l
+JOIN   people pe ON l.person_id = pe.person_id
+JOIN   movies m ON l.movie_id  = m.movie_id
+ORDER  BY pe.name, m.title;

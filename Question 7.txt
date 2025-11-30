@@ -1,0 +1,35 @@
+Question 7 Create the relationships between movies and genres. Describe how the code/commands you write to do this works. (10 marks)
+
+Figure 12: PostgreSQL output confirming that 5,162 movie–genre rows were exported
+\COPY (
+  SELECT m.movie_id,
+         pos AS position,
+         cube_ll_coord(m.genre, pos)::int AS score
+  FROM   movies m
+  CROSS  JOIN generate_series(1,18) AS pos
+  WHERE  cube_ll_coord(m.genre, pos) > 0
+) TO 'C:/Users/yourname/Desktop/movies_genre_edges.csv'
+  CSV HEADER;
+
+Figure 13: LOAD CSV command and the relationship count
+a) Count existing IN_GENRE relationships
+MATCH (:Movie)-[r:IN_GENRE]->(:Genre)
+RETURN count(r) AS in_genre_edges;
+
+
+b) LOAD CSV and create/update IN_GENRE relationships
+LOAD CSV WITH HEADERS
+FROM 'file:///movies_genre_edges.csv' AS row
+MATCH (m:Movie  {movie_id: toInteger(row.movie_id)})
+MATCH (g:Genre  {position: toInteger(row.position)})
+MERGE (m)-[r:IN_GENRE]->(g)
+SET   r.score = toInteger(row.score);
+
+
+Figure 14: Sample movie–genre–score rows from Neo4j
+MATCH (m:Movie)-[r:IN_GENRE]->(g:Genre)
+RETURN m.title AS title,
+       g.name  AS genre,
+       r.score AS score
+ORDER BY m.title, g.name
+LIMIT 10;
